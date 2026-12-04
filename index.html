@@ -166,6 +166,7 @@ body.fsC header,body.fsC #tabsMain,body.fsC #noCuve,body.fsC #wx1,body.fsC #setC
  <div id="noCuve" class="card"><h2>Aucune cuve en cours</h2><div class="sm">Rien n'est enregistré entre deux cuves.</div><div style="height:12px"></div><button class="btn" id="newCuve">Démarrer une cuve</button></div>
  <div id="pauseBox" class="msg w hide" style="display:block;text-align:center">En pause — le tracé n'est pas enregistré</div>
  <div id="cuveBox" class="hide">
+  <div id="cliFix" class="msg w hide" style="display:block"></div>
   <div class="big">
    <div class="k" id="kDone"><div class="v" id="haDone">0,0</div><div class="l">ha traités</div></div>
    <div class="k" id="kLeft"><div class="v" id="haLeft">0,0</div><div class="l" id="lLeft">ha restants</div></div>
@@ -435,7 +436,7 @@ let msgT=null;function msg(t,k){const m=$('msg');m.textContent=t;m.className='ms
 /* ---------- Firebase (facultatif) ---------- */
 const FB={ok:false,db:null,m:null};
 const BOSS='kzelela@gayac.mq';
-const APPV=44;try{if(/\/test\//.test(location.pathname))document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('tBadge');if(b)b.innerHTML='<span class="tbadge">TEST</span>';});}catch(e){}(async()=>{try{const t=await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV&&!sessionStorage.getItem('cerco_upd'+m[1])){sessionStorage.setItem('cerco_upd'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}catch(e){}})();
+const APPV=45;try{if(/\/test\//.test(location.pathname))document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('tBadge');if(b)b.innerHTML='<span class="tbadge">TEST</span>';});}catch(e){}(async()=>{try{const t=await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV&&!sessionStorage.getItem('cerco_upd'+m[1])){sessionStorage.setItem('cerco_upd'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}catch(e){}})();
 async function initFB(){
  const cfg=window.FIREBASE_CONFIG;
  if(!cfg){$('netTxt').textContent='Hors ligne';return;}
@@ -483,10 +484,12 @@ const M1=new MapView($('map'));M1.followBtn=$('follow');M1.larg=S.cfg.larg;M1.zo
 let built=build(S.pts,S.cfg);M1.setCov(built.cov);M1.pts=S.pts;
 let lastPos=null,lastParc=0,alerted={},wake=null;
 function cur(){return S.cur}
+function attachCur(id){const c=S.cur,h=CHD[id];if(!c||!h)return;pickCh(id);c.chId=id;c.client=h.clientNom||'';c.bt=(S.consigne&&S.consigne.maj)||0;save();sendCuve(c);msg('Cuve rattachée au client '+(h.clientNom||'')+'.','i');renderChauf();}
+function renderCliFix(){const b=document.getElementById('cliFix');if(!b)return;const c=S.cur;if(!c||c.chId){b.classList.add('hide');b.innerHTML='';return;}const L=Object.values(CHD);b.classList.remove('hide');b.innerHTML='<b>Cuve sans client.</b> '+(L.length?'Choisis le client traité :':'Le bureau doit ouvrir le traitement de ce client.')+'<div class="pick" style="margin-top:6px">'+L.map(h=>'<button class="cc" data-fx="'+h.id+'"><span class="bd"><div class="nm">'+esc(h.clientNom||'Client')+'</div><div class="lc">'+esc(h.lieu||'')+'</div></span></button>').join('')+'</div>';b.querySelectorAll('[data-fx]').forEach(x=>x.onclick=()=>attachCur(x.dataset.fx));}
 function cuveStats(c){const st=uStats(c);return {m:st.d,ha:st.ha,dF:st.dF||0};}
 function renderChauf(){
  const c=cur();
- $('noCuve').classList.toggle('hide',!!c);$('pauseBox').classList.toggle('hide',!(c&&S.paused));$('cuveBox').classList.toggle('hide',!c);$('cuveBtns').classList.toggle('hide',!c);
+ $('noCuve').classList.toggle('hide',!!c);$('pauseBox').classList.toggle('hide',!(c&&S.paused));$('cuveBox').classList.toggle('hide',!c);$('cuveBtns').classList.toggle('hide',!c);try{renderCliFix();}catch(e){}
  if(c){const r=cuveStats(c),pct=r.ha/c.obj;
   $('haDone').textContent=f1(r.ha);const left=c.obj-r.ha;
   $('haLeft').textContent=f1(Math.abs(left));$('lLeft').textContent=left>=0?'ha restants pour vider la cuve ('+f0(left*1e4/SW(S.cfg))+' m de trace)':'ha AU-DELÀ de l\'objectif';
@@ -608,7 +611,7 @@ $('newCuve').onclick=()=>{if(!S.who){askWho();return;}renderChSel();loadHa();sel
 document.querySelectorAll('.vols button').forEach(b=>b.onclick=()=>{selVol=+b.dataset.v;$('volFree').value='';document.querySelectorAll('.vols button').forEach(x=>x.classList.toggle('sel',x===b));showObj();});
 $('volFree').oninput=()=>{selVol=null;document.querySelectorAll('.vols button').forEach(x=>x.classList.remove('sel'));showObj();};
 $('mCancel').onclick=()=>$('mCuve').classList.add('hide');
-$('mOk').onclick=()=>{const hh=selVol||parseFloat(String($('volFree').value).replace(',','.'));const v=hh>0?Math.round(hh*S.cfg.dose):0;if(!S.chId){S.free=true;S.noGeo=false;S.cp=null;}else S.free=false;if(!(v>0))return;const P=prepOf(v);if(P.L.length&&!$('prepChk').checked){msg('Coche « Cuve préparée selon la consigne » avant de démarrer.','w');say('Cochez cuve préparée avant de démarrer.');return;}
+$('mOk').onclick=()=>{const hh=selVol||parseFloat(String($('volFree').value).replace(',','.'));const v=hh>0?Math.round(hh*S.cfg.dose):0;if(!S.chId){msg('Choisis d\'abord le client : le bureau doit ouvrir le traitement (client, produits, doses).','w');say('Choisissez d abord le client.');return;}S.free=false;if(!(v>0))return;const P=prepOf(v);if(P.L.length&&!$('prepChk').checked){msg('Coche « Cuve préparée selon la consigne » avant de démarrer.','w');say('Cochez cuve préparée avant de démarrer.');return;}
  const n=S.cuves.length+1,now=Date.now();S.cur={id:S.day+'_'+n+'_'+now,n,vol:v,obj:v/S.cfg.dose,start:now,prep:P.L,eau:P.eau,client:S.consigne.client||'',donneur:S.consigne.donneur||'',note:S.consigne.note||'',bt:S.consigne.maj||0,chId:S.chId||'',wx:(typeof WX!=='undefined'&&WX&&WX.current)?{v:Math.round(WX.current.wind_speed_10m),r:Math.round(WX.current.wind_gusts_10m),p:WX.current.precipitation||0}:null};S.on=false;S.paused=false;S.brk=true;
  $('mCuve').classList.add('hide');say('Cuve '+n+' : '+v+' litres, objectif '+f1(v/S.cfg.dose)+' hectares.');notif(who()+' : cuve '+n+' démarrée',v+' L à '+hm(now)+', objectif '+f1(v/S.cfg.dose)+' ha'+(P.L.length?' · '+P.L.map(x=>x.nom+' '+x.q.toLocaleString('fr-FR')+' '+x.u).join(', '):' · sans consigne')+'.','seedling',3);keepAwake();sendCuve(S.cur);renderChauf();};
 $('spray').onclick=()=>{if(S.paused)return;if(S.ferm&&S.on){S.ferm=false;}else{S.ferm=false;S.on=!S.on;}say(S.on?'Canon en marche':'Canon arrêté');if(lastPos){const l=S.pts[S.pts.length-1];if(l)S.pts.push([Date.now(),l[1],l[2],S.on?1:0,l[4]]);}renderChauf();M1.draw();liveNow(true);};
@@ -1044,13 +1047,13 @@ function bonChHtml(c,cl,B){B.sort((a,b)=>a.start-b.start);
 /* côté chauffeur : chantiers signés */
 let CHD={};
 fbHooks.push(()=>{try{const m=FB.m;m.onSnapshot(m.query(m.collection(FB.db,'chantiers'),m.where('etat','==','signee')),q=>{CHD={};q.forEach(d=>CHD[d.id]=Object.assign({id:d.id},d.data()));renderChSel();},e=>console.warn('chantiers',e));}catch(e){}});
-function renderChSel(){if(!$('chSel'))return;const L=Object.values(CHD);if(!S.chId&&!S.cur&&!S.noAuto&&L.length===1)pickCh(L[0].id);if(S.chId&&FB.ok&&!CHD[S.chId]){S.chId='';S.noGeo=false;S.cp=null;save();}
+function renderChSel(){if(!$('chSel'))return;const L=Object.values(CHD);if(!S.chId&&(!S.cur||!S.cur.chId)&&!S.noAuto&&L.length===1){pickCh(L[0].id);if(S.cur&&!S.cur.chId)attachCur(L[0].id);}if(S.chId&&FB.ok&&!CHD[S.chId]){S.chId='';S.noGeo=false;S.cp=null;save();}
  const st=c=>CHHA[c.id]?(CHHA[c.id].n?1:0):-1;L.sort((a,b)=>st(b)-st(a)||(a.clientNom||'').localeCompare(b.clientNom||''));
  const card=c=>{const h=CHHA[c.id],pr=(c.produits||[]).map(p=>p.nom+' '+String(p.dose).replace('.',',')+' '+(p.u||'L')+'/ha').join(' + ');const sv=geoSvg({geo:c.geo,parcs:c.cparcs,zone:c.zone},{thumb:1});
   return '<button class="cc'+(S.chId===c.id?' on':'')+'" data-pk="'+c.id+'"><span class="th">'+(sv||'—')+'</span><span class="bd"><div class="nm">'+esc(c.clientNom||'Client')+'</div><div class="lc">'+esc(c.lieu||'')+(c.haCuve?(c.lieu?' · ':'')+c.haCuve+' ha par cuve':'')+'</div><div class="ls">'+(h?(h.n?'<span class="pill o">en cours · '+f1(h.ha)+' ha faits</span>':'<span class="pill g">nouveau</span>'):'')+'<span>'+esc(pr||'produits à voir au bureau')+'</span></div></span></button>';};
- $('chSel').innerHTML=L.length?'<div class="sect" style="margin-top:4px">Client à traiter</div><div class="pick">'+L.map(card).join('')+'<button class="cc free'+(!S.chId?' on':'')+'" data-pk=""><span class="bd"><div class="nm">Traitement libre</div><div class="lc">sans client, rien n\'est rattaché à un bon</div></span></button></div>':(FB.ok?'<div class="msg w show" style="margin:6px 0">Aucun chantier ouvert : tu peux démarrer sans chantier.</div>':'');
+ $('chSel').innerHTML=L.length?'<div class="sect" style="margin-top:4px">Client à traiter</div><div class="pick">'+L.map(card).join('')+'</div>':(FB.ok?'<div class="msg w show" style="margin:6px 0">Aucun traitement ouvert : le bureau doit d\'abord créer le traitement (client, produits, doses).</div>':'');
  $('chSel').querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const v=b.dataset.pk;S.noAuto=!v;pickCh(v);selDef();showObj();renderChSel();});
- $('chFin').classList.toggle('hide',!S.chId);$('chPause').classList.toggle('hide',!S.chId);}
+ $('chFin').classList.toggle('hide',!S.chId);$('chPause').classList.toggle('hide',!S.chId);try{renderCliFix();}catch(e){}}
 const CHHA={};async function chHa(id){let B=[];try{const q=await FB.m.getDocs(FB.m.collection(FB.db,'chantiers',id,'bons'));q.forEach(d=>B.push(d.data()));}catch(e){}
  if(!B.length)B=(S.bons||[]).filter(b=>b.chId===id);let ha=0;B.forEach(b=>{const P=(b.parc||[]).filter(x=>x.n!=='Hors parcelle');ha+=P.length?P.reduce((a,x)=>a+x.ha,0):(b.ha||0);});return CHHA[id]={ha:Math.round(ha*100)/100,n:B.length};}
 async function loadHa(){if(!FB.ok)return;await Promise.all(Object.keys(CHD).map(chHa));renderChSel();}
