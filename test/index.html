@@ -396,7 +396,7 @@ MapView.prototype.draw=function(){
  if(!r.width)return;
  if(cv.width!==Math.round(r.width*dpr)||cv.height!==Math.round(r.height*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);}
  if(!this.s)this.fit();
- if(this.follow&&this.pos){const z=Math.max(this.s,Math.min(r.width,r.height)/300);this.s=z;this.ox=r.width/2-this.pos[0]*z;this.oy=r.height/2-this.pos[1]*z;}
+ {const FP=this.pos||this.fpos;if(this.follow&&FP){const z=Math.max(this.s,Math.min(r.width,r.height)/300);this.s=z;this.ox=r.width/2-FP[0]*z;this.oy=r.height/2-FP[1]*z;}}
  const c=this.ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);
  c.save();c.translate(this.ox,this.oy);c.scale(this.s,this.s);
  const s=this.s;
@@ -436,7 +436,7 @@ let msgT=null;function msg(t,k){const m=$('msg');m.textContent=t;m.className='ms
 /* ---------- Firebase (facultatif) ---------- */
 const FB={ok:false,db:null,m:null};
 const BOSS='kzelela@gayac.mq';
-const APPV=49;try{if(/\/test\//.test(location.pathname))document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('tBadge');if(b)b.innerHTML='<span class="tbadge">TEST</span>';});}catch(e){}async function checkUpd(){try{if(typeof S!=='undefined'&&S&&S.cur)return;const t=await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV&&!sessionStorage.getItem('cerco_upd'+m[1])){sessionStorage.setItem('cerco_upd'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}catch(e){}}checkUpd();setInterval(checkUpd,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd();});
+const APPV=50;try{if(/\/test\//.test(location.pathname))document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('tBadge');if(b)b.innerHTML='<span class="tbadge">TEST</span>';});}catch(e){}async function checkUpd(){try{if(typeof S!=='undefined'&&S&&S.cur)return;const t=await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV&&!sessionStorage.getItem('cerco_upd'+m[1])){sessionStorage.setItem('cerco_upd'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}catch(e){}}checkUpd();setInterval(checkUpd,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd();});
 async function initFB(){
  const cfg=window.FIREBASE_CONFIG;
  if(!cfg){$('netTxt').textContent='Hors ligne';return;}
@@ -489,7 +489,7 @@ function renderCliFix(){const b=document.getElementById('cliFix');if(!b)return;c
 function cuveStats(c){const st=uStats(c);return {m:st.d,ha:st.ha,dF:st.dF||0};}
 function renderChauf(){
  const c=cur();
- $('noCuve').classList.toggle('hide',!!c);$('pauseBox').classList.toggle('hide',!(c&&S.paused));$('cuveBox').classList.toggle('hide',!c);$('cuveBtns').classList.toggle('hide',!c);try{renderCliFix();}catch(e){}
+ $('noCuve').classList.toggle('hide',!!c);if($('chFin'))$('chFin').classList.toggle('hide',!S.chId||!!c);$('pauseBox').classList.toggle('hide',!(c&&S.paused));$('cuveBox').classList.toggle('hide',!c);$('cuveBtns').classList.toggle('hide',!c);try{renderCliFix();}catch(e){}
  if(c){const r=cuveStats(c),pct=r.ha/c.obj;
   $('haDone').textContent=f1(r.ha);const left=c.obj-r.ha;
   $('haLeft').textContent=f1(Math.abs(left));$('lLeft').textContent=left>=0?'ha restants pour vider la cuve ('+f0(left*1e4/SW(S.cfg))+' m de trace)':'ha AU-DELÀ de l\'objectif';
@@ -573,11 +573,11 @@ let liveT=0,ptsT=0;
 function etat(){return S.cur?(S.paused?'pause':'cuve'):'attente';}
 let lastEtat=null;
 function liveState(force){if(!FB.ok)return;const e=etat();if(!force&&e===lastEtat&&Date.now()-liveT<60000)return;lastEtat=e;liveT=Date.now();const c=cur();
- fbSet('live/'+WID(),{who:S.who||'',t:Date.now(),etat:e,on:0,day:S.day,cuve:c?{n:c.n,vol:c.vol,obj:c.obj,ha:cuveStats(c).ha,start:c.start}:null});}
+ fbSet('live/'+WID(),{who:S.who||'',v:APPV,t:Date.now(),etat:e,on:0,day:S.day,cuve:c?{n:c.n,vol:c.vol,obj:c.obj,ha:cuveStats(c).ha,start:c.start}:null});}
 function liveSend(p){
  if(!FB.ok)return;const now=Date.now();
- if(now-liveT>(POCHE?10000:5000)){liveT=now;const c=cur();const r=c?cuveStats(c):null;
-  lastEtat=etat();fbSet('live/'+WID(),{who:S.who||'',etat:etat(),t:p[0],x:p[1],y:p[2],acc:p[4],on:p[3],day:S.day,parc:lastPos?(S.cp?cpAt(lastPos[0],lastPos[1]):(NAMES[parcAt(lastPos[0],lastPos[1])-1]||'')):'',cuve:c?{n:c.n,vol:c.vol,obj:c.obj,ha:r.ha,start:c.start}:null});}
+ if(now-liveT>(S.cur?(POCHE?10000:5000):60000)){liveT=now;const c=cur();const r=c?cuveStats(c):null;
+  lastEtat=etat();fbSet('live/'+WID(),{who:S.who||'',v:APPV,etat:etat(),t:p[0],x:p[1],y:p[2],acc:p[4],on:p[3],day:S.day,parc:lastPos?(S.cp?cpAt(lastPos[0],lastPos[1]):(NAMES[parcAt(lastPos[0],lastPos[1])-1]||'')):'',cuve:c?{n:c.n,vol:c.vol,obj:c.obj,ha:r.ha,start:c.start}:null});}
  if(now-ptsT>15000)flushPts();
 }
 function flushPts(){
@@ -617,7 +617,7 @@ $('mOk').onclick=()=>{const hh=selVol||parseFloat(String($('volFree').value).rep
 $('spray').onclick=()=>{if(S.paused)return;if(S.ferm&&S.on){S.ferm=false;}else{S.ferm=false;S.on=!S.on;}say(S.on?'Canon en marche':'Canon arrêté');if(lastPos){const l=S.pts[S.pts.length-1];if(l)S.pts.push([Date.now(),l[1],l[2],S.on?1:0,l[4]]);}renderChauf();M1.draw();liveNow(true);};
 $('ferm').onclick=()=>{if(S.paused||!S.cur)return;if(S.on&&S.ferm){S.on=false;S.ferm=false;say('Canon arrêté');}else{S.on=true;S.ferm=true;say('Fermeture de parcelle. Les hectares ne sont pas comptés.');}if(lastPos){const l=S.pts[S.pts.length-1];if(l)S.pts.push([Date.now(),l[1],l[2],S.on?(S.ferm?2:1):0,l[4]]);}renderChauf();M1.draw();liveNow(true);};
 function liveNow(fl){if(!FB.ok||!lastPos)return;liveT=0;liveSend([Date.now(),Math.round(lastPos[0]*10)/10,Math.round(lastPos[1]*10)/10,S.on&&S.cur?(S.ferm?2:1):0,Math.round((M1.pos||[])[2]||0)]);if(fl)flushPts();}
-setInterval(()=>{if(S.cur)liveNow(false);},20000);
+setInterval(()=>{if(S.cur){liveNow(false);const h=(Date.now()-S.cur.start)/36e5;if(h>3&&(!S.remT||Date.now()-S.remT>30*60000)){S.remT=Date.now();msg('Cuve ouverte depuis '+Math.floor(h)+' h : si elle est vide, touche « Cuve vide » pour envoyer le bon.','w');say('Cuve ouverte depuis longtemps. Si elle est vide, touchez cuve vide.');}}},20000);
 $('endCuve').onclick=()=>{const c=cur(),r=cuveStats(c),e=(r.ha-c.obj)/c.obj;
  let t='Cuve '+c.n+' : '+f1(r.ha)+' ha traités pour un objectif de '+f1(c.obj)+' ha ('+(e>0?'+':'')+Math.round(e*100)+' %).';
  if(e<-.1)t+='<br><b class="ko">Cuve vidée trop tôt : surdosage probable (vitesse trop lente ou débit trop fort).</b>';
@@ -1074,7 +1074,7 @@ function renderChSel(){if(!$('chSel'))return;const L=Object.values(CHD);if(!S.ch
   return '<button class="cc'+(S.chId===c.id?' on':'')+'" data-pk="'+c.id+'"><span class="th">'+(sv||'—')+'</span><span class="bd"><div class="nm">'+esc(c.clientNom||'Client')+'</div><div class="lc">'+esc(c.lieu||'')+(c.haCuve?(c.lieu?' · ':'')+c.haCuve+' ha par cuve':'')+'</div><div class="ls">'+(h?(h.n?'<span class="pill o">en cours · '+f1(h.ha)+' ha faits</span>':'<span class="pill g">nouveau</span>'):'')+'<span>'+esc(pr||'produits à voir au bureau')+'</span></div></span></button>';};
  $('chSel').innerHTML=L.length?'<div class="sect" style="margin-top:4px">Client à traiter</div><div class="pick">'+L.map(card).join('')+'</div>':(FB.ok?'<div class="msg w show" style="margin:6px 0">Aucun traitement ouvert : le bureau doit d\'abord créer le traitement (client, produits, doses).</div>':'');
  $('chSel').querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const v=b.dataset.pk;S.noAuto=!v;pickCh(v);selDef();showObj();renderChSel();});
- $('chFin').classList.toggle('hide',!S.chId);$('chPause').classList.toggle('hide',!S.chId);try{renderCliFix();}catch(e){}}
+ $('chFin').classList.toggle('hide',!S.chId||!!S.cur);$('chPause').classList.toggle('hide',!S.chId);try{renderCliFix();}catch(e){}}
 const CHHA={};async function chHa(id){let B=[];try{const q=await FB.m.getDocs(FB.m.collection(FB.db,'chantiers',id,'bons'));q.forEach(d=>B.push(d.data()));}catch(e){}
  if(!B.length)B=(S.bons||[]).filter(b=>b.chId===id);let ha=0;B.forEach(b=>{const P=(b.parc||[]).filter(x=>x.n!=='Hors parcelle');ha+=P.length?P.reduce((a,x)=>a+x.ha,0):(b.ha||0);});return CHHA[id]={ha:Math.round(ha*100)/100,n:B.length};}
 async function loadHa(){if(!FB.ok)return;await Promise.all(Object.keys(CHD).map(chHa));renderChSel();}
@@ -1115,9 +1115,9 @@ function startBureau(){
  const isB=FB.boss;$('bLogin').classList.toggle('hide',!!isB);$('bBody').classList.toggle('hide',!isB);
  if(!isB){$('bLoginBtn').disabled=!FB.au;$('bLoginMsg').textContent=FB.au?'':'Connexion au serveur en cours…';return;}
  $('bWho').textContent=(FB.email?FB.email+' ':'')+(FB.admin?'(administrateur)':'(prestataire'+(PRESTA.nom?' '+PRESTA.nom:'')+')');purgeOld();renderAcc();subChantiers();
- if(!M2){$('mapc2').innerHTML='<div id="mapc" style="height:55vh"><canvas id="map2" style="width:100%;height:100%;display:block"></canvas><div class="mb"><button id="z2In">+</button><button id="z2Out">−</button><button id="f2">◎</button></div></div>';
+ if(!M2){$('mapc2').innerHTML='<div id="mapc" style="height:55vh"><canvas id="map2" style="width:100%;height:100%;display:block"></canvas><div class="mb"><button id="z2In">+</button><button id="z2Out">−</button><button id="f2">◎</button><button id="fsX" title="Quitter le plein écran">✕</button></div></div><style>#fsX{display:none}body.fs #fsX{display:block}</style>';
   M2=new MapView($('map2'));M2.followBtn=$('f2');M2.setFollow(false);M2.larg=S.cfg.larg;
-  $('z2In').onclick=()=>M2.zoom(1.4);$('z2Out').onclick=()=>M2.zoom(1/1.4);$('f2').onclick=()=>{M2.setFollow(!M2.follow);if(!M2.follow){M2._fk=null;renderBureau();return;}M2.draw();};
+  $('fsX').onclick=()=>fsSet(false);$('z2In').onclick=()=>M2.zoom(1.4);$('z2Out').onclick=()=>M2.zoom(1/1.4);$('f2').onclick=()=>{const L=Object.values(bLive).filter(x=>x.day===bDay&&x.x!=null).sort((a,b)=>(a.who||'').localeCompare(b.who||''));if(!L.length){M2.setFollow(false);msg('Aucun tracteur en direct aujourd\'hui.','w');return;}if(!M2.follow){M2.fi=0;M2.setFollow(true);}else if((M2.fi||0)<L.length-1){M2.fi=(M2.fi||0)+1;}else{M2.setFollow(false);M2.fpos=null;M2._fk=null;renderBureau();msg('Vue générale.','i');return;}M2.fwho=L[M2.fi].who||'';renderBureau();msg('Suivi de '+(M2.fwho||'tracteur')+(L.length>1?' (toucher ◎ pour le suivant)':''),'i');};
   $('bDay').value=bDay;$('bDay').onchange=()=>{bDay=$('bDay').value;subBureau();};$('bToday').onclick=()=>{bDay=dayOf(Date.now());$('bDay').value=bDay;subBureau();};}
  renderCons();
  if(!FB.ok){$('bLive').textContent='Suivi bureau non relié : affichage des données de ce téléphone seulement.';bBons={};(S.bons||[]).forEach((b,i)=>bBons[i]=b);renderBons();bPts={local:{who:S.who||'Ce téléphone',p:S.pts}};bCuves={};S.cuves.concat(S.cur?[S.cur]:[]).forEach(c=>bCuves[c.id]=Object.assign({},c,{ha:cuveStats(c).ha,who:S.who||''}));renderBureau();return;}
@@ -1149,16 +1149,18 @@ function renderBureau(){
  const today=bDay===dayOf(Date.now());
  const lv=Object.values(bLive).filter(x=>x.day===bDay);
  M2.others=today?lv.filter(x=>x.etat!=='pause'&&x.etat!=='attente').map(x=>({x:x.x,y:x.y,acc:x.acc,label:x.who||'?',col:col(x.who||'?')})):[];
- if(today&&lv.length){$('bLive').innerHTML=lv.map(x=>{const age=Math.round((Date.now()-x.t)/60000);return '<div style="margin:4px 0"><span class="dot '+(age<3?'on':'off')+'"></span><b style="color:'+col(x.who||'?')+'">'+(x.who||'?')+'</b> vu à '+hm(x.t)+(age>=3?' (il y a '+age+' min)':'')+(x.etat==='pause'?' · <b class="wa">EN PAUSE</b>':x.etat==='attente'?' · <b>entre deux cuves</b>':' · '+(x.parc||'hors parcelle')+' · canon '+(x.on===2?'<b class="wa">fermeture (non comptée)</b>':x.on?'<b class="ok">en marche</b>':'arrêté'))+(x.cuve?' · cuve '+x.cuve.n+' : '+f1(x.cuve.ha)+' / '+f1(x.cuve.obj)+' ha':'')+'</div>'}).join('');}
+ if(today&&lv.length){$('bLive').innerHTML=lv.map(x=>{const age=Math.round((Date.now()-x.t)/60000);return '<div style="margin:4px 0"><span class="dot '+(age<3?'on':'off')+'"></span><b style="color:'+col(x.who||'?')+'">'+(x.who||'?')+'</b>'+((x.v||0)<APPV?' <b class="wa">ancienne version de l\'appli : recharger</b>':'')+' vu à '+hm(x.t)+(age>=3?' (il y a '+age+' min)':'')+(x.etat==='pause'?' · <b class="wa">EN PAUSE</b>':x.etat==='attente'?' · <b>entre deux cuves</b>':' · '+(x.parc||'hors parcelle')+' · canon '+(x.on===2?'<b class="wa">fermeture (non comptée)</b>':x.on?'<b class="ok">en marche</b>':'arrêté'))+(x.cuve?' · cuve '+x.cuve.n+' : '+f1(x.cuve.ha)+' / '+f1(x.cuve.obj)+' ha'+(Date.now()-x.cuve.start>3*36e5?' <b class="ko">cuve ouverte depuis '+Math.floor((Date.now()-x.cuve.start)/36e5)+' h : faire « Cuve vide » sur le téléphone</b>':''):'')+'</div>'}).join('');}
  else if(FB.ok)$('bLive').textContent=today?'Aucun tracteur vu aujourd\'hui.':'Journée du '+bDay.split('-').reverse().join('/');
  const cs=Object.values(bCuves).sort((a,b)=>a.start-b.start);
  let haT=0,volT=0;cs.forEach(c=>{haT+=c.ha||0;volT+=c.end?c.vol:0;});
  let haCov=0;for(let i=1;i<=NAMES.length;i++)haCov+=B.cov.n[i]*CELL*CELL/1e4;
  let haTr=0;{const W=SW(S.cfg);tracks.forEach(t=>{let pv=null;t.pts.forEach(q=>{if(pv&&!q[5]&&q[3]===1&&pv[3]===1){const d=Math.hypot(q[1]-pv[1],q[2]-pv[2]),dt=(q[0]-pv[0])/1000;if(dt>0&&dt<120&&d/dt<=MAXV)haTr+=d*W/1e4;}pv=q;});});}
- $('bK').innerHTML='<div class="k g"><div class="v">'+f1(haTr)+' ha</div><div class="l">surface réalisée (tracé GPS, canon en marche)'+(haCov>0.05?' · dont parcelles RN : '+f1(haCov)+' ha':'')+'</div></div><div class="k"><div class="v">'+cs.length+' cuve'+(cs.length>1?'s':'')+'</div><div class="l">'+f0(volT)+' L vidés · '+f1(haT)+' ha pulvérisés</div></div>';
+ {const hb=Object.values(bBons).reduce((a,b)=>a+(b.ha||0),0)+(today?Object.values(bLive).filter(x=>x.day===bDay&&x.cuve&&x.etat!=='attente').reduce((a,x)=>a+(x.cuve.ha||0),0):0);if(hb>0)haTr=hb;}
+ $('bK').innerHTML='<div class="k g"><div class="v">'+f1(haTr)+' ha</div><div class="l">surface traitée (GPS, canon en marche, recouvrements comptés une fois)'+(haCov>0.05?' · dont parcelles RN : '+f1(haCov)+' ha':'')+'</div></div><div class="k"><div class="v">'+cs.length+' cuve'+(cs.length>1?'s':'')+'</div><div class="l">'+f0(volT)+' L vidés · '+f1(haT)+' ha pulvérisés</div></div>';
  $('bCuves').innerHTML=cs.length?'<table><tr><th>Chauffeur</th><th>Cuve</th><th>Heure</th><th class="n">Obj.</th><th class="n">Fait</th><th class="n">Écart</th></tr>'+cs.map(k=>{const e=k.obj?((k.ha||0)-k.obj)/k.obj:0;const cl=!k.end?'':Math.abs(e)<=.1?'ok':Math.abs(e)<=.2?'wa':'ko';
-  return '<tr><td>'+(k.who||'')+'</td><td>'+k.n+' · '+k.vol+' L</td><td>'+hm(k.start)+(k.end?'–'+hm(k.end):' (en cours)')+'</td><td class="n">'+f1(k.obj)+'</td><td class="n">'+f1(k.ha||0)+'</td><td class="n '+cl+'">'+(k.end?(e>0?'+':'')+Math.round(e*100)+' %':'')+'</td></tr>'}).join('')+'</table>':'Aucune cuve.';
+  return '<tr><td>'+(k.who||'')+'</td><td>'+k.n+' · '+k.vol+' L</td><td>'+hm(k.start)+(k.end?'–'+hm(k.end):' (en cours)')+'</td><td class="n">'+f1(k.obj)+'</td><td class="n">'+f1(k.end?(k.ha||0):((Object.values(bLive).find(x=>x.cuve&&x.cuve.start===k.start)||{cuve:{}}).cuve.ha||k.ha||0))+'</td><td class="n '+cl+'">'+(k.end?(e>0?'+':'')+Math.round(e*100)+' %':'')+'</td></tr>'}).join('')+'</table>':'Aucune cuve.';
  renderParcTbl($('bParc'),B.cov);fsFill(haCov,cs,haTr,volT);
+ if(M2.follow){const L=Object.values(bLive).filter(x=>x.day===bDay&&x.x!=null).sort((a,b)=>(a.who||'').localeCompare(b.who||''));const o=L.find(x=>(x.who||'')===M2.fwho)||L[0];M2.fpos=o?[o.x,o.y]:null;}
  {const P=[];M2.others.forEach(o=>{if(o.x!=null)P.push([o.x,o.y]);});tracks.forEach(t=>t.pts.forEach(q=>P.push([q[1],q[2]])));
   const out=P.filter(p=>p[0]<-50||p[1]<-50||p[0]>G.w+50||p[1]>G.h+50);const key=out.length?'o'+Math.round(out[0][0]/2000)+'_'+Math.round(out[0][1]/2000):(!P.length&&M2.cps.length?'cp'+M2.cps.length:'rn');
   if(M2._fk!==key){let ok=true;if(out.length){let a=1e12,b=1e12,A=-1e12,B2=-1e12;out.forEach(p=>{a=Math.min(a,p[0]);b=Math.min(b,p[1]);A=Math.max(A,p[0]);B2=Math.max(B2,p[1]);});const cx=(a+A)/2,cy=(b+B2)/2,h=Math.max(300,(A-a)/2+150,(B2-b)/2+150);ok=M2.fitBox(cx-h,cy-h,cx+h,cy+h);}else if(!P.length&&M2.cps.length){let a=1e12,b=1e12,A=-1e12,B2=-1e12;M2.cps.forEach(g=>{a=Math.min(a,g.b[0]);b=Math.min(b,g.b[1]);A=Math.max(A,g.b[2]);B2=Math.max(B2,g.b[3]);});ok=M2.fitBox(a-60,b-60,A+60,B2+60);}else{const r=M2.cv.getBoundingClientRect();if(r.width<10)ok=false;else M2.fit();}if(ok)M2._fk=key;}}
