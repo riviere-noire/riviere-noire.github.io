@@ -369,7 +369,7 @@ function sprayedHa(pts,cfg,t0,t1){
 }
 
 /* ---------- carte ---------- */
-const CUC=['46,160,90','47,111,214','224,123,31','170,70,200','210,59,92','31,163,163','190,160,30','130,130,130'];function cuveTracks(P){const C=(S.cuves||[]).concat(S.cur?[S.cur]:[]);if(!C.length)return [{pts:P,col:'#e9f0ea'}];return C.map(c=>{const e=c.end||Infinity;return {pts:P.filter(p=>p[0]>=c.start&&p[0]<=e),col:'#e9f0ea',bc:CUC[((c.n||1)-1)%CUC.length]};});}
+const CUC=['47,111,214','224,123,31','170,70,200','210,59,92','31,163,163','190,160,30','46,160,90','130,130,130'];function cuveTracks(P){const C=(S.cuves||[]).concat(S.cur?[S.cur]:[]);if(!C.length)return [{pts:P,col:'#e9f0ea'}];return C.map(c=>{const e=c.end||Infinity;return {pts:P.filter(p=>p[0]>=c.start&&p[0]<=e),col:'#e9f0ea',bc:CUC[((c.n||1)-1)%CUC.length]};});}
 function MapView(canvas){
  this.cv=canvas;this.ctx=canvas.getContext('2d');this.s=0;this.ox=0;this.oy=0;this.follow=true;this.pos=null;this.cov=null;this.pts=[];this.tracks=null;this.others=[];
  this.covImg=document.createElement('canvas');this.covImg.width=GW;this.covImg.height=GH;
