@@ -84,6 +84,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .tabs button:hover{color:var(--ink)}
 .tabs button.on{background:var(--elev);color:var(--ink);box-shadow:0 0 0 1px var(--line2) inset}
 .sm{font-size:13px;color:var(--mut)}
+.msg.top{position:fixed!important;top:8px;left:6px;right:6px;z-index:80;max-width:520px;margin:0 auto;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.6)}
+#spray.rap{animation:rapB 1s infinite}@keyframes rapB{50%{background:#c0392b;color:#fff}}
 .modal{position:fixed;inset:0;background:rgba(3,6,5,.7);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .modal .card{width:100%;max-width:560px;margin:0;border-radius:18px 18px 0 0;padding:20px;border:1px solid var(--line2);border-bottom:0;max-height:92vh;overflow:auto;background:var(--card)}
 @media(min-width:700px){.modal{align-items:center}.modal .card{border-radius:16px;border-bottom:1px solid var(--line2)}}
@@ -238,7 +240,7 @@ body.fsC header,body.fsC #tabsMain,body.fsC #noCuve,body.fsC #wx1,body.fsC #setC
  <div class="sm" id="volObj" style="margin:10px 0;font-size:16px">&nbsp;</div>
  <div id="prep"></div>
  <label class="chk hide" id="prepChkL"><input type="checkbox" id="prepChk"> Cuve préparée selon la consigne</label>
- <div class="row2"><button class="btn sec" id="mCancel">Retour</button><button class="btn" id="mOk">Démarrer</button></div>
+ <div class="row2"><button class="btn sec" id="mCancel">Retour</button><button class="btn" id="mOk">Cuve prête : démarrer</button></div>
 </div></div>
 <div class="modal hide" id="mWin"><div class="card" style="max-width:900px;padding:10px">
  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">Windy</h2><button class="btn sec" id="winClose" style="width:auto;padding:8px 16px;font-size:15px">Fermer</button></div>
@@ -379,7 +381,7 @@ $('waNumOk').onclick=async()=>{const v=$('waNumIn').value.trim(),n=waNum(v);if(!
 function uChantier(B,c){if(!B.length||B.some(b=>!b.trk||b.trk.length<6))return null;const CPb=(c.cparcs&&c.cparcs.length)?c.cparcs:((typeof CL!=='undefined'&&CL[c.client]&&CL[c.client].geo==='CL')?(CL[c.client].parcs||[]):[]);
  const inP=(x,y)=>{for(const g of CPb){const b=g.b;if(b&&(x<b[0]||x>b[2]||y<b[1]||y>b[3]))continue;const p=g.p,n=p.length/2;let ins=false;for(let i=0,j=n-1;i<n;j=i++){const xi=p[2*i],yi=p[2*i+1],xj=p[2*j],yj=p[2*j+1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins;}if(ins)return g.n;}return '';};
  const nameFn=c.geo==='RN'?((x,y)=>{const i=parcAt(x,y);return i?NAMES[i-1]:(outRN(x,y)?'Surface tracée':'Hors parcelle');}):CPb.length?((x,y)=>inP(x,y)||'Hors parcelle'):(()=>'Surface tracée');
- const st={m:new Map(),per:{}};B.forEach(b=>{const t=b.trk,W=c.largCorr||b.larg||25,sd=c.sideCorr||b.side||'D';for(let i=3;i<t.length;i+=3){if(t[i+2]!==1||t[i-1]!==1)continue;const d=Math.hypot(t[i]-t[i-3],t[i+1]-t[i-2]);if(!d||d>200)continue;uStamp(st,t[i-3],t[i-2],t[i],t[i+1],W,sd,nameFn);}});
+ const st={m:new Map(),per:{}};B.forEach(b=>{const t=b.trk,W=c.largCorr||b.larg||20,sd=c.sideCorr||b.side||'D';for(let i=3;i<t.length;i+=3){if(t[i+2]!==1||t[i-1]!==1)continue;const d=Math.hypot(t[i]-t[i-3],t[i+1]-t[i-2]);if(!d||d>200)continue;uStamp(st,t[i-3],t[i-2],t[i],t[i+1],W,sd,nameFn);}});
  return st.per;}
 function sprayedHa(pts,cfg,t0,t1){
  let prev=null,d=0;
@@ -430,7 +432,7 @@ MapView.prototype.draw=function(){
  if(this.cov){c.imageSmoothingEnabled=false;c.drawImage(this.covImg,0,0,GW*CELL,GH*CELL);}
  /* trace */
  const TR=this.tracks||(isM1?cuveTracks(this.pts):[{pts:this.pts,col:'#e9f0ea'}]);
- {const Z=this.zoneOn?S.zone:null;if(Z&&Z.trk&&Z.trk.length>5){const t=Z.trk,W=Z.larg||25,o=(Z.side==='G'?-1:Z.side==='2'?0:1)*W/2;c.beginPath();for(let i=3;i<t.length;i+=3){if(t[i+2]!==1||t[i-1]!==1)continue;const x0=t[i-3],y0=t[i-2],x1=t[i],y1=t[i+1],dx=x1-x0,dy=y1-y0,d=Math.hypot(dx,dy);if(!d||d>200)continue;const nx=-dy/d*o,ny=dx/d*o;c.moveTo(x0+nx,y0+ny);c.lineTo(x1+nx,y1+ny);}c.lineWidth=Z.side==='2'?2*W:W;c.lineCap='butt';c.strokeStyle='rgba(160,190,175,.20)';c.stroke();}}
+ {const Z=this.zoneOn?S.zone:null;if(Z&&Z.trk&&Z.trk.length>5){const t=Z.trk,W=Z.larg||20,o=(Z.side==='G'?-1:Z.side==='2'?0:1)*W/2;c.beginPath();for(let i=3;i<t.length;i+=3){if(t[i+2]!==1||t[i-1]!==1)continue;const x0=t[i-3],y0=t[i-2],x1=t[i],y1=t[i+1],dx=x1-x0,dy=y1-y0,d=Math.hypot(dx,dy);if(!d||d>200)continue;const nx=-dy/d*o,ny=dx/d*o;c.moveTo(x0+nx,y0+ny);c.lineTo(x1+nx,y1+ny);}c.lineWidth=Z.side==='2'?2*W:W;c.lineCap='butt';c.strokeStyle='rgba(160,190,175,.20)';c.stroke();}}
  /* balayage du canon hors parcellaire Rivière Noire (la grille ne couvre que RN) */
  {const L=S.cfg.larg||20,sd=S.cfg.side||'D',o=sd==='2'?0:(sd==='G'?-1:1)*L/2,out=(x,y)=>x<0||y<0||x>G.w||y>G.h;c.beginPath();let any=false;
   for(const tr of TR){if(tr.bc)continue;let prev=null;for(const p of (tr.pts||[])){if(prev&&!p[5]&&p[3]===1&&prev[3]===1&&(out(p[1],p[2])||out(prev[1],prev[2]))){const dx=p[1]-prev[1],dy=p[2]-prev[2],d=Math.hypot(dx,dy);if(d>0&&d<200){const nx=-dy/d*o,ny=dx/d*o;c.moveTo(prev[1]+nx,prev[2]+ny);c.lineTo(p[1]+nx,p[2]+ny);any=true;}}prev=p;}}
@@ -454,12 +456,12 @@ MapView.prototype.draw=function(){
 /* ---------- voix et messages ---------- */
 let voiceOk=true;
 function say(t){try{if(!voiceOk||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
-let msgT=null;function msg(t,k){const m=$('msg');m.textContent=t;m.className='msg show '+(k||'i');clearTimeout(msgT);msgT=setTimeout(()=>m.className='msg',12000);}
+let msgT=null;function msg(t,k){const m=$('msg');m.textContent=t;m.className='msg show '+(k||'i')+(document.querySelector('.modal:not(.hide)')?' top':'');clearTimeout(msgT);msgT=setTimeout(()=>m.className='msg',12000);}
 
 /* ---------- Firebase (facultatif) ---------- */
 const FB={ok:false,db:null,m:null};
 const BOSS='kzelela@gayac.mq';
-const APPV=69;try{if(/\/test\//.test(location.pathname))document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('tBadge');if(b)b.innerHTML='<span class="tbadge">TEST</span>';});}catch(e){}async function checkUpd(){try{if(typeof S!=='undefined'&&S&&S.cur)return;const t=await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV&&!sessionStorage.getItem('cerco_upd'+m[1])){sessionStorage.setItem('cerco_upd'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}catch(e){}}checkUpd();setInterval(checkUpd,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd();});
+const APPV=70;try{if(/\/test\//.test(location.pathname))document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('tBadge');if(b)b.innerHTML='<span class="tbadge">TEST</span>';});}catch(e){}async function checkUpd(){try{if(typeof S!=='undefined'&&S&&S.cur)return;const t=await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV&&!sessionStorage.getItem('cerco_upd'+m[1])){sessionStorage.setItem('cerco_upd'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}catch(e){}}checkUpd();setInterval(checkUpd,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd();});
 async function initFB(){
  const cfg=window.FIREBASE_CONFIG;
  if(!cfg){$('netTxt').textContent='Hors ligne';return;}
@@ -526,7 +528,7 @@ function renderChauf(){
   const b=$('cuveBar');b.style.width=Math.min(100,pct*100)+'%';b.className=pct>1.1?'bad':pct>1?'warn':'';
   $('pauseBtn').textContent=S.paused?'Reprendre le traitement':'Pause';$('pauseBtn').className='btn '+(S.paused?'':'org');
   $('spray').classList.toggle('hide',!!S.paused);
-  const nf=S.on&&!S.ferm,sp=$('spray');sp.className='btn '+(nf?'on':'off');sp.textContent=nf?'Canon en marche':(S.on?'Fermeture en cours — toucher pour traitement normal':'Canon arrêté — toucher pour démarrer');const fb=$('ferm');fb.classList.toggle('on',!!(S.on&&S.ferm));fb.classList.toggle('hide',!!S.paused);fb.textContent=S.on&&S.ferm?'Fermeture de parcelle en cours (non comptée) — toucher pour arrêter':'Fermeture de parcelle (non comptée)';
+  const nf=S.on&&!S.ferm,sp=$('spray');sp.className='btn '+(nf?'on':'off')+(!S.on&&!S.paused&&S.resT&&Date.now()-S.resT<300000?' rap':'');sp.textContent=nf?'Canon en marche':(S.on?'Fermeture en cours — toucher pour traitement normal':'Canon arrêté — toucher pour démarrer');const fb=$('ferm');fb.classList.toggle('on',!!(S.on&&S.ferm));fb.classList.toggle('hide',!!S.paused);fb.textContent=S.on&&S.ferm?'Fermeture de parcelle en cours (non comptée) — toucher pour arrêter':'Fermeture de parcelle (non comptée)';
  }
  /* parcelle courante */
  if(lastPos){const i=S.noGeo?0:parcAt(lastPos[0],lastPos[1]);$('parcInfo').innerHTML=(S.vNow!=null?'Vitesse : <b>'+f1(S.vNow)+' km/h</b>'+(S.cfg.vit?' (cible '+f1(S.cfg.vit)+')':'')+' · ':'')+(S.cp?((cpAt(lastPos[0],lastPos[1])?'Parcelle : <b>'+esc(cpAt(lastPos[0],lastPos[1]))+'</b>':'Hors parcellaire du client')):(S.noGeo||outRN(lastPos[0],lastPos[1]))?'Sans parcellaire : surface tracée':(i?'Parcelle : <b>'+NAMES[i-1]+'</b> · couverte à <b>'+Math.round(100*built.cov.n[i]/tot[i])+' %</b> ('+f1(parcHa(i))+' ha)':'Hors parcelle de production'));$('parcCard').classList.toggle('hide',!!S.noGeo);}
@@ -551,6 +553,7 @@ function addPoint(lat,lon,acc,t){
  const p=[t,Math.round(x*10)/10,Math.round(y*10)/10,S.on&&S.cur?(S.ferm?2:1):0,Math.round(acc)];
  if(S.brk)p[5]=1;
  const last=S.brk?null:S.pts[S.pts.length-1];
+ if(last&&p[3]&&last[3]&&t-last[0]>90000){const g=t-last[0];S.cur.gap=(S.cur.gap||0)+g;const gm='Trou GPS de '+Math.round(g/60000)+' min (écran éteint ou GPS perdu) : ce passage n\'est pas compté. Garde l\'écran allumé pendant la cuve.';say('Trou G P S. Gardez l écran allumé pendant la cuve.');msg(gm,'w');notif('Trou GPS',gm);}
  const moved=!last||Math.hypot(p[1]-last[1],p[2]-last[2])>=3||last[3]!==p[3]||t-last[0]>60000;
  if(moved&&acc<=Math.max(S.cfg.acc*2,60)){
   if(last&&p[3]===1&&last[3]===1&&acc<=S.cfg.acc&&last[4]<=S.cfg.acc){const dt=(t-last[0])/1000,d=Math.hypot(p[1]-last[1],p[2]-last[2]);if(dt>0&&d/dt<=MAXV&&dt<120){built.cov.band([last[1],last[2]],[p[1],p[2]],S.cfg);M1.setCov(built.cov);}}
@@ -635,7 +638,7 @@ function selDef(){const c=CHD[S.chId];if(c&&c.bouillie>0&&!S.cur)S.cfg.dose=c.bo
 function showObj(){const v=Math.round(selVol||volFr());const h=v>0?v/S.cfg.dose:0;$('volObj').innerHTML=v>0?'Cuve de <b>'+f0(v)+' L</b> de bouillie pour <b>'+f1(h)+' ha</b> à '+S.cfg.dose+' L/ha, soit environ <b>'+f1(h*1e4/SW(S.cfg)/1000)+' km</b> de trace':'&nbsp;';
  const P=v>0?prepOf(v):null;const has=P&&P.L.length;
  $('prep').innerHTML=((S.consigne.client||S.consigne.donneur)&&v>0?'<div class="msg i show" style="margin:6px 0">Donneur d\'ordre : '+esc(S.consigne.client||S.consigne.donneur)+'</div>':'')+(has?'<h2 style="margin-top:6px">À mettre dans la cuve</h2><table class="cons">'+P.L.map(x=>'<tr><td>'+esc(x.nom)+'</td><td class="n">'+x.q.toLocaleString('fr-FR')+' '+x.u+'</td></tr>').join('')+'<tr><td>Eau (compléter jusqu\'à '+v+' L)</td><td class="n">'+f0(P.eau)+' L</td></tr></table>'+(S.consigne.note?'<div class="sm"><b>Consigne :</b> '+esc(S.consigne.note)+'</div>':''):(v>0?'<div class="msg w show">'+(S.chId?'Le bureau n\'a pas encore saisi les produits de ce client : la cuve ne peut pas démarrer.':'Choisis d\'abord le client.')+'</div>':''));
- $('prepChkL').classList.toggle('hide',!has);$('prepChk').checked=false;}
+ $('prepChkL').classList.add('hide');$('prepChk').checked=!!has;}
 $('newCuve').onclick=()=>{if(!S.who){askWho();return;}renderChSel();loadHa();selDef();showObj();$('mCuve').classList.remove('hide');};
 document.querySelectorAll('.vols button').forEach(b=>b.onclick=()=>{const o=b.dataset.v==='0';selVol=o?null:+b.dataset.v;if(!o)$('volFree').value='';$('volFree').classList.toggle('hide',!o);document.querySelectorAll('.vols button').forEach(x=>x.classList.toggle('sel',x===b));if(o)$('volFree').focus();showObj();});
 $('volFree').oninput=()=>{selVol=null;$('volFree').classList.remove('hide');document.querySelectorAll('.vols button').forEach(x=>x.classList.toggle('sel',x.dataset.v==='0'));showObj();};
@@ -651,6 +654,7 @@ function resteL(c){const v=parseFloat(String(($('eReste')||{}).value||'').replac
 $('endCuve').onclick=()=>{const c=cur();if($('eReste'))$('eReste').value='';const upd=()=>{const r=cuveStats(c),rs=resteL(c),ob=c.obj*(c.vol-rs)/c.vol,e=ob>0?(r.ha-ob)/ob:0;
  let t='Cuve '+c.n+' : '+f1(r.ha)+' ha traités pour un objectif de '+f1(ob)+' ha'+(rs?' ('+f0(c.vol-rs)+' L épandus sur '+f0(c.vol)+' L)':'')+' ('+(e>0?'+':'')+Math.round(e*100)+' %).';
  if(rs>=c.vol)t+='<br><b class="ko">Toute la cuve est restée : rien n\'a été épandu ?</b>';
+ else if((c.gap||0)>120000&&e<-.1)t+='<br><b class="wa">Trou GPS de '+Math.round(c.gap/60000)+' min pendant la cuve : la surface est sous-estimée, le surdosage n\'est pas sûr.</b>';
  else if(e<-.1)t+='<br><b class="ko">Cuve vidée trop tôt : surdosage probable (vitesse trop lente ou débit trop fort).</b>';
  else if(e>.1)t+='<br><b class="ko">Cuve vidée trop tard : sous-dosage probable (vitesse trop rapide ou débit trop faible).</b>';
  else t+='<br><b class="ok">Dose respectée.</b>';
@@ -731,7 +735,7 @@ function bonHtmlOld(b){const du=Math.round((b.end-b.start)/60000);
 $('bonOk').onclick=()=>$('mBon').classList.add('hide');
 $('pocheBtn').onclick=()=>setPoche(true);$('pExit').onclick=()=>setPoche(false);
 $('pCanon').onclick=()=>{$('spray').onclick();renderPoche();};
-$('pauseBtn').onclick=()=>{S.paused=!S.paused;const now=Date.now();if(S.paused){S.on=false;S.brk=true;S.pauseT=now;say('Pause. Le tracé est arrêté.');notif(who()+' en PAUSE','Pause à '+hm(now)+' · cuve '+S.cur.n+' · '+parcNow()+' · '+f1(cuveStats(S.cur).ha)+' / '+f1(S.cur.obj)+' ha faits.','pause_button',4);}else{S.brk=true;say('Reprise du traitement. Pense à démarrer le canon.');notif(who()+' reprend','Reprise à '+hm(now)+(S.pauseT?' après '+Math.round((now-S.pauseT)/60000)+' min de pause':'')+' · '+parcNow()+'.','arrow_forward',3);}renderChauf();M1.draw();liveState(true);};
+$('pauseBtn').onclick=()=>{S.paused=!S.paused;const now=Date.now();if(S.paused){S.on=false;S.brk=true;S.pauseT=now;say('Pause. Le tracé est arrêté.');notif(who()+' en PAUSE','Pause à '+hm(now)+' · cuve '+S.cur.n+' · '+parcNow()+' · '+f1(cuveStats(S.cur).ha)+' / '+f1(S.cur.obj)+' ha faits.','pause_button',4);}else{S.brk=true;S.resT=now;say('Reprise du traitement. Pense à démarrer le canon.');msg('Canon ARRÊTÉ : touche « Canon » pour reprendre le traitement.','w');[20000,60000].forEach(d=>setTimeout(()=>{if(S.cur&&!S.paused&&!S.on&&S.resT===now){say('Attention, le canon est toujours arrêté.');msg('Le canon est toujours ARRÊTÉ. Touche « Canon » si tu traites.','w');}},d));notif(who()+' reprend','Reprise à '+hm(now)+(S.pauseT?' après '+Math.round((now-S.pauseT)/60000)+' min de pause':'')+' · '+parcNow()+'.','arrow_forward',3);}renderChauf();M1.draw();liveState(true);};
 $('cancelCuve').onclick=function(){if(!S.cur)return;const fait=(cuveStats(S.cur)||{}).ha||0;if(fait>=0.2){msg('Du produit a été épandu ('+f1(fait)+' ha) : touche « Cuve vide » et indique ce qui reste dans la cuve.','w');say('Du produit a été épandu. Touchez cuve vide.');return;}const why=prompt('Pourquoi annuler la cuve '+S.cur.n+' ? Rien n\'a été épandu : elle ne comptera pas.','');if(why===null)return;notif(who()+' : cuve '+S.cur.n+' annulée','Annulée à '+hm(Date.now())+' (rien épandu)'+(why&&why.trim()?' : '+why.trim().slice(0,120):'')+'.','x',3);const c0=S.cur;S.fq=(S.fq||[]).filter(x=>String(x[0]).indexOf(c0.id)<0);if(FB.ok)purgeCuve(c0);else{(S.fdel=S.fdel||[]).push(c0.id);}msg('Cuve '+c0.n+' annulée : elle ne compte pas.','i');S.cur=null;S.evq=(S.evq||[]).concat(c0.ev||[]).slice(-40);S.on=false;S.paused=false;S.brk=true;liveState(true);renderChauf();};
 $('zIn').onclick=()=>{M1.setFollow(false);M1.zoom(1.4)};$('zOut').onclick=()=>{M1.setFollow(false);M1.zoom(1/1.4)};$('follow').onclick=()=>{M1.setFollow(!M1.follow);if(!M1.follow){M1.fit();}M1.draw();};
 
@@ -805,7 +809,7 @@ $('prSave').onclick=async()=>{const x={nom:$('prNom').value.trim(),adresse:$('pr
 let clView=null;
 const geoTxt=c=>c.geo==='RN'?'parcellaire Rivière Noire':c.geo==='CL'?'Google Earth, '+(c.parcs||[]).length+' parcelle(s)':'sans parcellaire';
 /* ---------- v36 : aperçus, cartes clients, parcellaire depuis le tracé ---------- */
-function zSegs(Z,maxN){const t=Z&&Z.trk||[],W=Z&&Z.larg||25,sd=Z&&Z.side||'D',o=(sd==='G'?-1:sd==='2'?0:1)*W/2,S=[];
+function zSegs(Z,maxN){const t=Z&&Z.trk||[],W=Z&&Z.larg||20,sd=Z&&Z.side||'D',o=(sd==='G'?-1:sd==='2'?0:1)*W/2,S=[];
  for(let i=3;i<t.length;i+=3){if(t[i+2]!==1||t[i-1]!==1)continue;const x0=t[i-3],y0=t[i-2],x1=t[i],y1=t[i+1],dx=x1-x0,dy=y1-y0,d=Math.hypot(dx,dy);if(!d||d>200)continue;const nx=-dy/d*o,ny=dx/d*o;S.push([x0+nx,y0+ny,x1+nx,y1+ny]);}
  if(maxN&&S.length>maxN){const k=Math.ceil(S.length/maxN);return {S:S.filter((s,i)=>i%k===0),w:(sd==='2'?2*W:W)};}return {S,w:(sd==='2'?2*W:W)};}
 function flatPts(p){const o=[];for(let i=0;i<p.length;i+=2)o.push([p[i],p[i+1]]);return o;}
@@ -1069,10 +1073,10 @@ async function printChantier(id){const c=CH[id],cl=CL[c.client]||{};const B=[];t
  printDoc('Bon d\'intervention '+(cl.nom||''),bonPrHtml(c,cl,B));}
 function mapSvg(B,c){const L=[];let a=1e12,b=1e12,A=-1e12,Bm=-1e12;const ex=(x,y)=>{if(x<a)a=x;if(x>A)A=x;if(y<b)b=y;if(y>Bm)Bm=y;};
  /* cadrage sur la zone pulvérisée seulement (pas sur les trajets ni les sauts GPS) */
- B.forEach(x=>{const t=x.trk;if(!t||t.length<6)return;L.push({t,W:c.largCorr||x.larg||S.cfg.larg||25,sd:c.sideCorr||x.side||'D',k:L.length,b:x});for(let i=3;i<t.length;i+=3){if((t[i+2]===1||t[i+2]===3)&&t[i-1]===t[i+2]&&Math.hypot(t[i]-t[i-3],t[i+1]-t[i-2])<=200){ex(t[i-3],t[i-2]);ex(t[i],t[i+1]);}}});
+ B.forEach(x=>{const t=x.trk;if(!t||t.length<6)return;L.push({t,W:c.largCorr||x.larg||S.cfg.larg||20,sd:c.sideCorr||x.side||'D',k:L.length,b:x});for(let i=3;i<t.length;i+=3){if((t[i+2]===1||t[i+2]===3)&&t[i-1]===t[i+2]&&Math.hypot(t[i]-t[i-3],t[i+1]-t[i-2])<=200){ex(t[i-3],t[i-2]);ex(t[i],t[i+1]);}}});
  if(L.length&&a>A)L.forEach(({t})=>{for(let i=0;i<t.length;i+=3)ex(t[i],t[i+1]);});
  const treated=new Set();B.forEach(x=>(x.parc||[]).forEach(p=>{if(p.n&&p.n!=='Hors parcelle'&&p.ha>0)treated.add(p.n);}));
- if(!L.length&&!(c.geo==='RN'&&treated.size))return '';const W0=L.length?(L[0].W||25):25;if(L.length){a-=W0;b-=W0;A+=W0;Bm+=W0;}
+ if(!L.length&&!(c.geo==='RN'&&treated.size))return '';const W0=L.length?(L[0].W||20):25;if(L.length){a-=W0;b-=W0;A+=W0;Bm+=W0;}
  /* parcelles du client : celles touchées par le tracé (ou toutes si le tracé n'en touche aucune) */
  const polys=[];const addP=(xs,ys,n,k)=>polys.push({xs,ys,n,k});
  if(c.geo==='RN')G.g.forEach(g=>{if(g.k==='prod')addP(g.p.map(q=>q[0]),g.p.map(q=>q[1]),g.n,'rn');});
@@ -1167,7 +1171,9 @@ async function loadHa(){if(!FB.ok)return;await Promise.all(Object.keys(CHD).map(
 $('chPause').onclick=()=>{if(!S.chId)return;if(S.cur){msg('Termine d\'abord la cuve en cours (Cuve vide), puis mets le client en pause.','w');return;}const c=CHD[S.chId]||{};pickCh('');S.noAuto=true;S.zone=null;save();renderChSel();renderCons&&renderCons();msg('Client '+(c.clientNom||'')+' en pause : il reste ouvert, tu pourras le reprendre plus tard dans la liste. Choisis maintenant le client suivant.','i');say('Client en pause.');$('newCuve').onclick();};
 function chSync(){const c=S.chId&&CHD[S.chId];if(!c)return;S.consigne={produits:c.produits||[],client:c.clientNom||'',note:c.note||'',maj:c.maj||0};if(c.bouillie&&!S.cur)S.cfg.dose=c.bouillie;if(c.larg&&(c.larg!==S.cfg.larg||(c.side||'D')!==S.cfg.side)){S.cfg.larg=c.larg;S.cfg.side=c.side||'D';if(typeof M1!=='undefined'){M1.larg=S.cfg.larg;built=build(S.pts,S.cfg);M1.setCov(built.cov);M1.draw();}msg('Réglage changé par le bureau : canon '+c.larg+' m '+(S.cfg.side==='G'?'à gauche':S.cfg.side==='2'?'des deux côtés':'à droite')+'.','i');say('Réglage du canon changé par le bureau.');try{renderChauf();}catch(_){}}save();}
 function pickCh(id){const c=CHD[id];S.chId=c?id:'';if(c)S.lastCh=id;S.zone=c&&c.zone&&c.zone.trk?c.zone:null;S.cp=c&&c.geo==='CL'&&c.cparcs&&c.cparcs.length?c.cparcs:null;S.noGeo=c?(c.geo!=='RN'&&!S.cp):false;if(typeof M1!=='undefined'){if(!M1.follow)M1.fit();M1.draw();}if(c){S.presta=c.prestaNom||S.presta||'';setHdr();S.consigne={produits:c.produits||[],client:c.clientNom||'',note:c.note||'',maj:c.maj||0};if(c.bouillie)S.cfg.dose=c.bouillie;if(c.larg&&(c.larg!==S.cfg.larg||(c.side||'D')!==S.cfg.side)){S.cfg.larg=c.larg;S.cfg.side=c.side||'D';M1.larg=S.cfg.larg;built=build(S.pts,S.cfg);M1.setCov(built.cov);msg('Canon réglé pour ce client : '+c.larg+' m '+(S.cfg.side==='G'?'à gauche':S.cfg.side==='2'?'des deux côtés':'à droite')+'.','i');}}else{S.consigne={produits:[],client:'',note:'',maj:0};}S.free=!c;save();}
-$('chFin').onclick=async()=>{if(!S.chId)return;if(S.cur){msg('Termine d\'abord la cuve en cours.','w');return;}if(!confirm('Le chantier est terminé ? Le bon d\'intervention part au bureau.'))return;
+$('chFin').onclick=async()=>{if(!S.chId)return;if(S.cur){msg('Termine d\'abord la cuve en cours.','w');return;}{let oc=[];try{const q=await FB.m.getDocs(FB.m.collection(FB.db,'jours',S.day,'cuves'));q.forEach(d=>{const x=d.data();if(!d.id.startsWith(WID()+'_')&&!x.end&&x.start>Date.now()-4*36e5)oc.push((x.who||'?')+' (cuve démarrée à '+hm(x.start)+')');});}catch(_){}
+ if(oc.length&&!confirm('Attention : '+oc.join(', ')+' a encore une cuve en cours. Si c\'est sur ce client, attends qu\'il ait fini avant de terminer le traitement.\n\nTerminer quand même ?'))return;}
+ if(!confirm('Le chantier est terminé ? Le bon d\'intervention part au bureau.'))return;
  const chF=S.chId;const sgF=await new Promise(r=>askSig('Signature du chauffeur — '+who(),r));if(!sgF){msg('Traitement pas terminé : il faut ta signature pour le bon.','w');return;}
  {try{localStorage.setItem('cercoSig',sgF);}catch(_){}const lc=S.cuves.filter(c=>c.chId===chF).pop();if(lc){const so={sig:sgF};fbSet('jours/'+S.day+'/bons/'+WID()+'_'+lc.id,so);fbSet('chantiers/'+chF+'/bons/'+WID()+'_'+lc.id,so);const lb=S.bons.find(b=>b&&b.n===lc.n&&b.start===lc.start);if(lb)lb.sig=sgF;save();}}
  try{await FB.m.updateDoc(FB.m.doc(FB.db,'chantiers',S.chId),{etat:'termine',fin:Date.now()});S.chId='';S.noGeo=false;S.cp=null;save();renderChSel();msg('Chantier terminé : bon d\'intervention transmis au bureau.','i');say('Chantier terminé.');}catch(e){msg('Impossible : '+(e.code||e.message),'w');}};
@@ -1238,7 +1244,7 @@ function renderBureau(){
  const today=bDay===dayOf(Date.now());
  const lv=Object.values(bLive).filter(x=>x.day===bDay);
  M2.others=today?lv.filter(x=>x.etat!=='pause'&&x.etat!=='attente').map(x=>({x:x.x,y:x.y,acc:x.acc,label:x.who||'?',col:col(x.who||'?')})):[];
- if(today&&lv.length){$('bLive').innerHTML=lv.map(x=>{const age=Math.round((Date.now()-x.t)/60000);return '<div style="margin:4px 0"><span class="dot '+(age<3?'on':'off')+'"></span><b style="color:'+col(x.who||'?')+'">'+esc(x.who||'?')+'</b>'+((x.v||0)<APPV?' <b class="wa">ancienne version de l\'appli : recharger</b>':'')+' vu à '+hm(x.t)+(age>=3?' (il y a '+age+' min)':'')+(x.etat==='pause'?' · <b class="wa">EN PAUSE</b>':x.etat==='attente'?' · <b>entre deux cuves</b>':' · '+(x.parc||'hors parcelle')+' · canon '+(x.on===2?'<b class="wa">fermeture (non comptée)</b>':x.on?'<b class="ok">en marche</b>':'arrêté'))+(x.cuve?' · cuve '+x.cuve.n+' : '+f1(x.cuve.ha)+' / '+f1(x.cuve.obj)+' ha'+(Date.now()-x.cuve.start>3*36e5?' <b class="ko">cuve ouverte depuis '+Math.floor((Date.now()-x.cuve.start)/36e5)+' h : faire « Cuve vide » sur le téléphone</b>':''):'')+'</div>'}).join('');}
+ if(today&&lv.length){$('bLive').innerHTML=lv.map(x=>{const age=Math.round((Date.now()-x.t)/60000);return '<div style="margin:4px 0"><span class="dot '+(age<3?'on':'off')+'"></span><b style="color:'+col(x.who||'?')+'">'+esc(x.who||'?')+'</b>'+((x.v||0)<APPV?' <b class="wa">ancienne version de l\'appli : recharger</b>':'')+' vu à '+hm(x.t)+(age>=3?' (il y a '+age+' min)':'')+(x.etat==='pause'?' · <b class="wa">EN PAUSE</b>':x.etat==='attente'?' · <b>entre deux cuves</b>':' · '+esc(x.parc||'hors parcelle')+' · canon '+(x.on===2?'<b class="wa">fermeture (non comptée)</b>':x.on?'<b class="ok">en marche</b>':'arrêté'))+(x.cuve?' · cuve '+esc(x.cuve.n)+' : '+f1(x.cuve.ha)+' / '+f1(x.cuve.obj)+' ha'+(Date.now()-x.cuve.start>3*36e5?' <b class="ko">cuve ouverte depuis '+Math.floor((Date.now()-x.cuve.start)/36e5)+' h : faire « Cuve vide » sur le téléphone</b>':''):'')+'</div>'}).join('');}
  else if(FB.ok)$('bLive').textContent=today?'Aucun tracteur vu aujourd\'hui.':'Journée du '+bDay.split('-').reverse().join('/');
  const cs=Object.values(bCuves).filter(k=>!Object.values(bBons).some(b=>b.start===k.start)&&!(!k.end&&(k.ha||0)<0.05&&Date.now()-(k.start||0)>3*36e5)).sort((a,b)=>a.start-b.start);
  let haT=0,volT=0;cs.forEach(c=>{haT+=c.ha||0;volT+=c.end?c.vol:0;});
