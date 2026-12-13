@@ -1231,7 +1231,7 @@ function bonPrHtml(c,cl,B){B.sort((a,b)=>a.start-b.start);const P=PRESTA;
  const per={};B.forEach(b=>(b.parc||[]).forEach(x=>{if(x.n!=='Hors parcelle')per[x.n]=(per[x.n]||0)+x.ha;}));
  const haT=Math.round(Object.values(per).reduce((a,x)=>a+x,0)*100)/100,vol=B.reduce((a,b)=>a+(b.vol||0),0);
  const q=qOf(B,c);
- const PL=(c.produits||[]).map(p=>({p,tq:q[p.nom+'|'+p.u]||0})).map(x=>Object.assign(x,{d:haT?x.tq/haT:0}));
+ const PL0=(c.produits||[]).map(p=>({p,tq:q[p.nom+'|'+p.u]||0})).map(x=>Object.assign(x,{d:haT?x.tq/haT:0}));/* un produit ajouté au traitement après les cuves (0 L épandu) n'apparaît pas sur le bon */const PL=PL0.some(x=>x.tq>0)?PL0.filter(x=>x.tq>0):PL0;
  const pc=(r,ref)=>ref?Math.round((r-ref)/ref*100):null;
  const eS=pc(haT,c.surface),eB=haT&&vol?pc(vol/haT,c.bouillie||50):null;
  const ok=[eS,eB].concat(PL.map(x=>x.tq?pc(x.d,x.p.dose):null)).every(v=>v==null||Math.abs(v)<=10);
