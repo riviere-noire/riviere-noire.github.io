@@ -575,7 +575,7 @@ let msgT=null;function msg(t,k){const m=$('msg');m.textContent=t;m.className='ms
 /* ---------- Firebase (facultatif) ---------- */
 const FB={ok:false,db:null,m:null};
 const BOSSH='7a22bf41359e8dea00a42b15b9b5add91b1a1e429d5e75d248b670e7059d84a7';async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
-const APPV=101;try{if(/\/test\//.test(location.pathname))document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('tBadge');if(b)b.innerHTML='<span class="tbadge">TEST v'+APPV+'</span>';});}catch(e){}async function checkUpd(){try{if(typeof S!=='undefined'&&S&&S.cur)return;if(document.querySelector('.modal:not(.hide),#chForm:not(.hide),#clForm:not(.hide)')||/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return;const t=await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV&&!sessionStorage.getItem('cerco_upd'+m[1])){sessionStorage.setItem('cerco_upd'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}catch(e){}}checkUpd();setInterval(checkUpd,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd();});
+const APPV=102;try{if(/\/test\//.test(location.pathname))document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('tBadge');if(b)b.innerHTML='<span class="tbadge">TEST v'+APPV+'</span>';});}catch(e){}async function checkUpd(){try{if(typeof S!=='undefined'&&S&&S.cur)return;if(document.querySelector('.modal:not(.hide),#chForm:not(.hide),#clForm:not(.hide)')||/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return;const t=await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APPV=(\d+);/);if(m&&+m[1]>APPV&&!sessionStorage.getItem('cerco_upd'+m[1])){sessionStorage.setItem('cerco_upd'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}catch(e){}}checkUpd();setInterval(checkUpd,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd();});
 async function initFB(){
  const cfg=window.FIREBASE_CONFIG;
  if(!cfg){$('netTxt').textContent='Hors ligne';return;}
@@ -725,7 +725,7 @@ let liveT=0,ptsT=0;
 function etat(){return S.cur?(S.paused?'pause':'cuve'):'attente';}
 let lastEtat=null,LP=null;
 function liveState(force){if(!FB.ok)return;const e=etat();if(!force&&e===lastEtat&&Date.now()-liveT<60000)return;lastEtat=e;liveT=Date.now();const c=cur();
- fbSet('live/'+WID(),{who:S.who||'',v:APPV,t:Date.now(),etat:e,on:0,day:S.day,cuve:c?{n:c.n,vol:c.vol,obj:c.obj,ha:cuveStats(c).ha,start:c.start}:null});}
+ const po=lastPos?{x:Math.round(lastPos[0]*10)/10,y:Math.round(lastPos[1]*10)/10,acc:Math.round((M1.pos||[])[2]||0)}:{};fbSet('live/'+WID(),Object.assign({who:S.who||'',v:APPV,t:Date.now(),etat:e,on:0,day:S.day,cuve:c?{n:c.n,vol:c.vol,obj:c.obj,ha:cuveStats(c).ha,start:c.start}:null},po));}
 function liveSend(p){
  if(!FB.ok)return;const now=Date.now();
  if(now-liveT>(S.cur?((POCHE||(LP&&Math.hypot(p[1]-LP[0],p[2]-LP[1])<10))?30000:10000):60000)){liveT=now;LP=[p[1],p[2]];const c=cur();const r=c?cuveStats(c):null;
@@ -796,7 +796,7 @@ $('eOk').onclick=()=>{const c=cur();if(c&&c.vol>0&&resteL(c)>=c.vol){msg('Reste 
 /* bon généré : on supprime du serveur les positions, la cuve et la position en direct ; seul le bon reste */
 function purgeCuve(c){if(!FB.ok)return;const m=FB.m,db=FB.db,ids=(S.ptIds||[]).slice();S.ptIds=[];save();
  try{ids.forEach(id=>m.deleteDoc(m.doc(db,'jours',S.day,'pts',id)).catch(()=>{}));m.deleteDoc(m.doc(db,'jours',S.day,'cuves',WID()+'_'+c.id)).catch(()=>{});
-  m.setDoc(m.doc(db,'live',WID()),{who:S.who||'',t:Date.now(),etat:'entre deux cuves',on:0,day:S.day,uid:FB.uid,x:null,y:null,acc:null,parc:'',cuve:null}).catch(()=>{});}catch(e){}}
+  m.setDoc(m.doc(db,'live',WID()),{who:S.who||'',t:Date.now(),etat:'attente',on:0,day:S.day,uid:FB.uid,parc:'',cuve:null},{merge:true}).catch(()=>{});}catch(e){}}
 function trkOf(c){const o=[];let lx=null,ly=null,lo=-1,pv=null;for(const p of S.pts){if(p[0]<c.start||p[0]>c.end||p[4]>S.cfg.acc)continue;let on=p[3]===2?3:(p[3]?1:0);if(on===1&&pv&&!p[5]&&pv[3]===1){const dt=(p[0]-pv[0])/1000;if(dt>=120||(dt>0&&Math.hypot(p[1]-pv[1],p[2]-pv[2])/dt*3.6>VTRAJ()))on=4;}pv=p;if(p[5]||lx===null||on!==lo||Math.hypot(p[1]-lx,p[2]-ly)>=6){o.push(Math.round(p[1]),Math.round(p[2]),p[5]?2:on);lx=p[1];ly=p[2];lo=on;}}return o;}
 function makeBon(c){const per=Object.assign({},uStats(c).per);
  const parc=Object.entries(per).filter(x=>x[1]>=0.05&&x[0]!=='Hors parcelle').sort((a,b)=>b[1]-a[1]).map(([n,ha])=>Object.assign({n,ha:Math.round(ha*100)/100},S.cp?{s:Math.round(S.cp.filter(g=>g.n===n).reduce((a,g)=>a+g.ha,0)*100)/100}:{}));
