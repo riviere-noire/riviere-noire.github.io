@@ -483,10 +483,10 @@ $('waCopy').onclick=async()=>{const t=$('waTxt').value;try{await navigator.clipb
 /* v96 : envoi à la comptabilité (appli prestataire) : date, nombre de cuves par jour, exploitation ; rien d'autre */
 async function comptaMail(id){const c=CH[id];if(!c)return;const cl=CL[c.client]||{};let B=[];try{(await FB.m.getDocs(FB.m.collection(FB.db,'chantiers',id,'bons'))).forEach(d=>B.push(fixB(Object.assign({},d.data()),c)));}catch(e){msg('Lecture impossible : '+(e.code||e.message),'w');return;}
  if(!B.length){msg('Aucune cuve pour ce traitement.','w');return;}const D={};B.forEach(b=>{const d=b.day||'';(D[d]=D[d]||[]).push(b);});const days=Object.keys(D).sort();
- const exp=cl.nom||c.clientNom||'';const n=B.length;
+ const exp=cl.nom||c.clientNom||'';const n=B.length;const VG={};B.forEach(b=>{const v=+(b.volCuve||b.vol)||0;VG[v]=(VG[v]||0)+1;});const vtx=Object.keys(VG).map(Number).sort((x,y)=>y-x).map(v=>VG[v]+' cuve'+(VG[v]>1?'s':'')+' de '+v+' L').join(', ');
  $('coTo').innerHTML=PRESTA.compta?'À : <b>'+esc(PRESTA.compta)+'</b> · de : l\'appli Cerco':'<span style="color:var(--warn,#f0a020)">Mail de la comptabilité à saisir dans Réglages › Prestataire.</span>';
  $('coSub').value='Traitement Cerco réalisé – '+exp;
- $('coTxt').value='Bonjour,\n\nExploitation : '+exp+'\nTraitement réalisé : 1 ('+days.map(dFr).join(', ')+')\nNombre de cuves : '+n+'\n\nCordialement,\n'+(PRESTA.nom||c.prestaNom||'');$('mCo').classList.remove('hide');}
+ $('coTxt').value='Bonjour,\n\nExploitation : '+exp+'\nTraitement réalisé : 1 ('+days.map(dFr).join(', ')+')\nNombre de cuves : '+n+' ('+vtx+')\n\nCordialement,\n'+(PRESTA.nom||c.prestaNom||'');$('mCo').classList.remove('hide');}
 $('coClose').onclick=()=>$('mCo').classList.add('hide');
 $('coCopy').onclick=async()=>{const t=$('coSub').value+'\n\n'+$('coTxt').value;try{await navigator.clipboard.writeText(t);msg('Message copié.','i');}catch(e){$('coTxt').select();document.execCommand('copy');msg('Message copié.','i');}};
 $('waNumOk').onclick=async()=>{const v=$('waNumIn').value.trim(),n=waNum(v);if(!waOk(n)){msg('Numéro non reconnu : tape-le comme 0696 12 34 56 ou +596 696 12 34 56.','w');return;}try{await FB.m.setDoc(FB.m.doc(FB.db,'clients',WA.cl),{tel:v},{merge:true});CL[WA.cl]=Object.assign({},CL[WA.cl],{tel:v});waShow();msg('Numéro enregistré dans la fiche client.','i');}catch(e){msg('Impossible : '+(e.code||e.message),'w');}};
